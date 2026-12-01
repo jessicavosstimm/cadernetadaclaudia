@@ -1,0 +1,38 @@
+{
+  "info": {
+    "name": "Financas Claudia",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:3001/health"
+      }
+    },
+    {
+      "name": "Criar lancamento",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario_id\": 1,\n  \"conta_id\": 1,\n  \"categoria_id\": 1,\n  \"tipo\": \"saida\",\n  \"valor\": 1250.8,\n  \"data_lancamento\": \"2025-05-05\",\n  \"descricao\": \"mercado do mes\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "http://localhost:3001/lancamentos"
+      }
+    }
+  ]
+}
