@@ -56,6 +56,61 @@ app.post("/lancamentos", async (req, res) => {
   }
 });
 
+function valorBrasileiroParaNumero(texto) {
+  const normalizado = String(texto).trim().replace(/\./g, "").replace(",", ".");
+  return Number(normalizado);
+}
+
+function dataBrasileiraParaIso(texto) {
+  const partes = String(texto).split("/");
+  if (partes.length !== 3) return "";
+
+  const [dia, mes, ano] = partes;
+  if (!dia || !mes || ano.length !== 4) return "";
+
+  return ano + "-" + mes.padStart(2, "0") + "-" + dia.padStart(2, "0");
+}
+
+app.post("/webhooks/tally", async (req, res) => {
+  if (req.get("x-tally-secret") !== process.env.TALLY_SECRET) {
+    return res.status(401).json({ erro: "nao_autorizado" });
+  }
+
+  const corpo = req.body || {};
+  const campos = corpo.data && corpo.data.fields ? corpo.data.fields : {};
+  const submissao = corpo.data && corpo.data.submissionId;
+  const valor = valorBrasileiroParaNumero(campos.valor || "");
+  const dataLancamento = dataBrasileiraParaIso(campos.data || "");
+
+  if (!submissao || !(valor > 0) || !dataLancamento) {
+    return res.status(400).json({ erro: "payload_invalido" });
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("lancamentos")
+      .upsert(
+        {
+          submissao_tally: submissao,
+          tipo: "saida",
+          valor,
+          data_lancamento: dataLancamento,
+          descricao: campos.descricao,
+        },
+        { onConflict: "submissao_tally", ignoreDuplicates: true }
+      )
+      .select("submissao_tally");
+
+    if (error) {
+      return res.status(500).json({ erro: error.message });
+    }
+
+    return res.status(201).json({ duplicado: !data || data.length === 0 });
+  } catch (erro) {
+    return res.status(500).json({ erro: erro.message });
+  }
+});
+
 const porta = Number(process.env.PORT) || 3000;
 
 app.listen(porta, (erro) => {

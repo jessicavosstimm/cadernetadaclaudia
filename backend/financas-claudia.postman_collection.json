@@ -9,7 +9,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "http://localhost:3001/health"
+        "url": "https://cadernetadaclaudia-production.up.railway.app/health"
       }
     },
     {
@@ -31,7 +31,7 @@
             }
           }
         },
-        "url": "http://localhost:3001/lancamentos"
+        "url": "https://cadernetadaclaudia-production.up.railway.app/lancamentos"
       }
     }
   ]
