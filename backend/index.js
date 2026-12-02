@@ -56,13 +56,46 @@ app.post("/lancamentos", async (req, res) => {
   }
 });
 
-function valorBrasileiroParaNumero(texto) {
-  const normalizado = String(texto).trim().replace(/\./g, "").replace(",", ".");
-  return Number(normalizado);
+function semAcento(texto) {
+  return String(texto)
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
-function dataBrasileiraParaIso(texto) {
-  const partes = String(texto).split("/");
+function camposDoFormulario(fields) {
+  if (!fields) return {};
+  if (!Array.isArray(fields)) return fields;
+
+  const mapa = {};
+  for (const campo of fields) {
+    const nome = semAcento(campo.label || "");
+    if (nome === "e-mail" || nome === "email") mapa.email = campo.value;
+    else if (nome === "valor") mapa.valor = campo.value;
+    else if (nome === "data") mapa.data = campo.value;
+    else if (nome === "descricao") mapa.descricao = campo.value;
+    else if (nome === "categoria") mapa.categoria = campo.value;
+  }
+  return mapa;
+}
+
+function valorParaNumero(texto) {
+  if (typeof texto === "number") return texto;
+
+  const bruto = String(texto).trim();
+  if (!bruto) return NaN;
+  if (bruto.includes(",")) {
+    return Number(bruto.replace(/\./g, "").replace(",", "."));
+  }
+  return Number(bruto);
+}
+
+function dataParaIso(texto) {
+  const bruto = String(texto).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(bruto)) return bruto.slice(0, 10);
+
+  const partes = bruto.split("/");
   if (partes.length !== 3) return "";
 
   const [dia, mes, ano] = partes;
@@ -77,10 +110,10 @@ app.post("/webhooks/tally", async (req, res) => {
   }
 
   const corpo = req.body || {};
-  const campos = corpo.data && corpo.data.fields ? corpo.data.fields : {};
+  const campos = camposDoFormulario(corpo.data && corpo.data.fields);
   const submissao = corpo.data && corpo.data.submissionId;
-  const valor = valorBrasileiroParaNumero(campos.valor || "");
-  const dataLancamento = dataBrasileiraParaIso(campos.data || "");
+  const valor = valorParaNumero(campos.valor === undefined ? "" : campos.valor);
+  const dataLancamento = dataParaIso(campos.data || "");
 
   if (!submissao || !(valor > 0) || !dataLancamento) {
     return res.status(400).json({ erro: "payload_invalido" });
